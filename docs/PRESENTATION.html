@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghost Anatomy — Presentation</title>
+<style>
+  :root {
+    --bg: #0c0e12;
+    --panel: #141820;
+    --text: #e8ecf1;
+    --muted: #9aa3ad;
+    --accent: #d4a24c;
+    --line: #2a3140;
+    --good: #6bcf8e;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+    font-family: "Avenir Next", "Segoe UI", Helvetica, Arial, sans-serif; }
+  .deck { height: 100%; overflow: hidden; }
+  .slide {
+    display: none; height: 100%; padding: clamp(28px, 5vw, 64px);
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #1a2433 0%, transparent 55%),
+      radial-gradient(900px 500px at 100% 100%, #1b1810 0%, transparent 50%),
+      var(--bg);
+  }
+  .slide.on { display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .brand { color: var(--accent); letter-spacing: 0.18em; text-transform: uppercase; font-size: 13px; font-weight: 700; }
+  h1 { font-size: clamp(34px, 5.5vw, 64px); line-height: 1.05; margin: 0; font-weight: 700; max-width: 16ch; }
+  h2 { font-size: clamp(26px, 3.6vw, 42px); margin: 0; font-weight: 650; }
+  p, li { font-size: clamp(17px, 2vw, 22px); color: var(--muted); line-height: 1.45; }
+  ul { margin: 0; padding-left: 1.15em; display: grid; gap: 10px; max-width: 48rem; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card {
+    background: color-mix(in srgb, var(--panel) 90%, black);
+    border: 1px solid var(--line); padding: 18px 18px 16px; border-radius: 4px;
+  }
+  .card strong { display: block; color: var(--text); margin-bottom: 6px; font-size: 18px; }
+  .card span { color: var(--muted); font-size: 15px; line-height: 1.4; }
+  .meta { color: var(--muted); font-size: 16px; }
+  .footer {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 24px;
+    display: flex; justify-content: space-between; color: #6d7682; font-size: 12px;
+    border-top: 1px solid #1c222c; background: rgba(8,10,14,0.7); backdrop-filter: blur(6px);
+  }
+  kbd { font-family: ui-monospace, Menlo, monospace; border: 1px solid var(--line); padding: 1px 6px; border-radius: 3px; color: var(--text); }
+  .pipe { font-family: ui-monospace, Menlo, monospace; font-size: clamp(14px, 1.6vw, 18px); color: #c5d0dc; line-height: 1.55; white-space: pre-wrap; }
+  .hl { color: var(--accent); }
+  .good { color: var(--good); }
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <section class="slide on">
+    <div class="brand">CMSC-5713 · Computer Vision</div>
+    <h1>Ghost Anatomy</h1>
+    <p>Live AI X-Ray Mirror — MediaPipe tracking + 3D anatomy overlay in the browser.</p>
+    <div class="meta">Landry Kabore · Prof. Griffin · 5–7 min + live demo</div>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Problem</div>
+    <h2>Make vision AI feel tangible</h2>
+    <ul>
+      <li>Classifiers are easy to show as charts — harder to <em>feel</em> as systems.</li>
+      <li>Goal: a realtime perception → tracking → graphics pipeline people can stand in front of.</li>
+      <li>Constraint: nontrivial AI, classroom-demoable, on-device (no cloud GPU).</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="brand">What it is</div>
+    <h2>A live radiograph illusion</h2>
+    <div class="row">
+      <div class="card"><strong>Perceive</strong><span>Pose, hands, and face landmarks from the webcam.</span></div>
+      <div class="card"><strong>Stabilize</strong><span>One Euro filters + matched easing so limbs stay coherent.</span></div>
+      <div class="card"><strong>Rig &amp; render</strong><span>BodyParts3D bones + additive X-ray shader.</span></div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Pipeline</div>
+    <h2>End-to-end system</h2>
+    <div class="pipe">Webcam
+  → MediaPipe Pose + Hands (+ Face)
+  → Temporal tracker (confirm / One Euro / ease)
+  → Skeleton3D (BodyParts3D joints)
+  → WebGL radiograph shader + UI (PiP, present mode)</div>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Why these tools</div>
+    <h2>Design decisions</h2>
+    <ul>
+      <li><span class="hl">MediaPipe in-browser</span> vs server OpenPose — latency &amp; deploy for a live talk.</li>
+      <li><span class="hl">Three.js meshes</span> vs stick figures — looks “beyond a toy filter.”</li>
+      <li><span class="hl">Static web app</span> vs Gradio — earlier Python stream was too laggy for presenting.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Hard problems</div>
+    <h2>What broke (and fixes)</h2>
+    <ul>
+      <li>Hands leading arms → matched filter / ease across pose &amp; hands.</li>
+      <li>False thumbs-up photos → disabled for demos.</li>
+      <li>Presenter needs “real vs X-ray” → live Real view PiP.</li>
+      <li>Classroom risk → <kbd>V</kbd> backup video, <kbd>H</kbd> present mode.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Live demo</div>
+    <h2>Ghost Anatomy scanner</h2>
+    <ul>
+      <li>Stand in frame → body lock.</li>
+      <li>Show hands → finger bones.</li>
+      <li>PiP = real camera; main view = X-ray.</li>
+      <li>Press <kbd>H</kbd> for clean screenshare.</li>
+    </ul>
+    <p class="good">Switch to localhost:8080 now.</p>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Learnings</div>
+    <h2>Takeaways</h2>
+    <ul>
+      <li>Fusion + temporal policy often matter more than swapping models.</li>
+      <li>On-device CV can power interactive AI without a training pipeline.</li>
+      <li>Demo UX (surprise photos, chrome clutter) is part of the system.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Next</div>
+    <h2>Future work</h2>
+    <ul>
+      <li>Segmentation / depth for occlusion.</li>
+      <li>Point-to-label anatomy callouts.</li>
+      <li>Jitter benchmarks on recorded landmark traces.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <div class="brand">Thanks</div>
+    <h1>Questions?</h1>
+    <p>Repo: github.com/LandryKabore/ghost-anatomy<br>Disclaimer: visualization demo — not medical imaging.</p>
+  </section>
+
+</div>
+<div class="footer">
+  <span>Ghost Anatomy · Landry Kabore</span>
+  <span id="pos">1 / 10 · ← → or click</span>
+</div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let i = 0;
+  const pos = document.getElementById('pos');
+  function show(n) {
+    i = (n + slides.length) % slides.length;
+    slides.forEach((s, k) => s.classList.toggle('on', k === i));
+    pos.textContent = `${i + 1} / ${slides.length} · ← → or click`;
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(i + 1); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    if (e.key === 'Home') show(0);
+    if (e.key === 'End') show(slides.length - 1);
+  });
+  document.getElementById('deck').addEventListener('click', (e) => {
+    show(e.clientX > innerWidth / 2 ? i + 1 : i - 1);
+  });
+</script>
+</body>
+</html>
