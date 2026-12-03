@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ghost Anatomy">
+<title>Ghost Anatomy</title>
+<style>
+  :root {
+    /* A reading workstation: black viewport framed in charcoal chrome, hairline borders, plain
+       Arial annotations, one amber accent for whatever is active. Square corners throughout. */
+    --chrome: #1b1b1b;
+    --chrome-2: #242424;
+    --chrome-3: #2e2e2e;
+    --line: #353535;
+    --text: #e4e4e4;
+    --muted: #8e8e8e;
+    --amber: #e9a23b;
+    --live: #e5484d;
+    --good: #5fb878;
+    --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+    --mono: Menlo, ui-monospace, monospace;
+    --bar-h: 34px;
+    --status-h: 22px;
+    --top: calc(env(safe-area-inset-top) + var(--bar-h));
+    --bottom: calc(env(safe-area-inset-bottom) + var(--status-h));
+    --side: max(0px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  [hidden] { display: none !important; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #000; color: var(--text); overflow: hidden; font: 13px/1.4 var(--font); }
+  /* No browser scrolling or zooming: drags and pinches belong to the app. */
+  body { -webkit-user-select: none; user-select: none; touch-action: none; -webkit-touch-callout: none; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; }
+  .ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  canvas, video { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  video { opacity: 0; pointer-events: none; }
+  /* Live real-camera picture-in-picture for presenting */
+  #pip {
+    position: fixed;
+    z-index: 7;
+    left: auto;
+    right: max(12px, env(safe-area-inset-right));
+    top: auto;
+    bottom: calc(var(--bottom, 28px) + 14px);
+    inset: auto;
+    width: min(22vw, 220px);
+    height: auto;
+    aspect-ratio: 4 / 3;
+    opacity: 1;
+    object-fit: cover;
+    transform: scaleX(-1);
+    border: 1px solid #f0c35a;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    background: #000;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  body[data-pip-size="sm"] #pip { width: min(16vw, 160px); }
+  body[data-pip-size="md"] #pip { width: min(22vw, 220px); }
+  body[data-pip-size="lg"] #pip { width: min(34vw, 360px); }
+  #pip[hidden] { display: none !important; }
+  #pipLabel {
+    position: fixed;
+    z-index: 8;
+    right: max(20px, calc(env(safe-area-inset-right) + 8px));
+    bottom: calc(var(--bottom, 28px) + 14px + min(16.5vw, 165px) + 8px);
+    padding: 2px 8px;
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px solid #3a3a3a;
+    color: #e8e8e8;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+  #pipLabel[hidden] { display: none !important; }
+  body.scaring :is(#pip, #pipLabel), body.mode-inside :is(#pip, #pipLabel) { visibility: hidden; }
+  @media (max-width: 700px) {
+    body[data-pip-size="sm"] #pip { width: min(28vw, 120px); }
+    body[data-pip-size="md"] #pip,
+    #pip { width: min(36vw, 160px); }
+    body[data-pip-size="lg"] #pip { width: min(48vw, 220px); }
+  }
+  #inside { display: none; }
+  body.mode-inside #inside { display: block; }
+  body.mode-inside #xray { display: none; }
+  /* Diagnostic view: dimmed (mirrored) camera under the skeleton, tracked points on top. */
+  #diag { display: none; pointer-events: none; }
+  body.diag #diag { display: block; }
+  body.diag #video { opacity: 0.35; object-fit: cover; transform: scaleX(-1); }
+  body.diag #xray { mix-blend-mode: screen; }
+  #scare { display: none; z-index: 20; }
+  body.scaring #scare { display: block; }
+  #scareVideo { display: none; }
+
+  /* Film look: soft vignette + animated grain over the X-ray */
+  #filmGrain {
+    position: fixed; inset: 0; z-index: 3; pointer-events: none;
+    opacity: 0.14; mix-blend-mode: soft-light;
+    background-image:
+      radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,0.55) 100%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+    background-size: cover, 180px 180px;
+    animation: grainShift 0.45s steps(2) infinite;
+  }
+  @keyframes grainShift {
+    0% { background-position: center, 0 0; }
+    100% { background-position: center, 40px -30px; }
+  }
+  body.present #filmGrain { opacity: 0.18; }
+  body.mode-inside #filmGrain, body.scaring #filmGrain, #start:not([hidden]) ~ #filmGrain { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { #filmGrain { animation: none; } }
+
+  /* Present mode: hide workstation chrome for clean screenshare / slides */
+  body.present #chrome, body.present #settings, body.present #attract { display: none !important; }
+  body.present #overlay .corner { opacity: 0.55; }
+  body.present #hold { display: none !important; }
+  #recBadge {
+    position: fixed; z-index: 12; top: calc(env(safe-area-inset-top) + 10px); left: 50%;
+    translate: -50% 0; display: none; align-items: center; gap: 8px;
+    padding: 4px 10px; background: rgba(0,0,0,0.72); border: 1px solid #5a1f1f; color: #f2f2f2;
+    font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  #recBadge[data-on="1"] { display: inline-flex; }
+  #recBadge i { width: 8px; height: 8px; border-radius: 50%; background: #e5484d; box-shadow: 0 0 8px #e5484d; }
+
+  /* ---------- workstation chrome: top toolbar, bottom status bar, active-viewport frame ---------- */
+  #bar {
+    position: fixed; z-index: 6; left: 0; right: 0; top: 0; height: var(--top); padding: env(safe-area-inset-top) calc(var(--side) + 10px) 0;
+    display: flex; align-items: center; gap: 4px; background: var(--chrome); border-bottom: 1px solid #000;
+  }
+  .brand { font-weight: 700; font-size: 12.5px; letter-spacing: 0.04em; margin-right: 12px; white-space: nowrap; }
+  .tb {
+    width: 32px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: #b9b9b9; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) { .tb:hover { background: var(--chrome-3); color: var(--text); } }
+  .tb[aria-pressed="true"], .tb[aria-expanded="true"] { background: var(--chrome-3); color: var(--amber); }
+  .tb:active { background: #383838; }
+  .tb:focus-visible, .btn:focus-visible, .opt-row:focus-visible { outline: 1px solid var(--amber); outline-offset: -1px; }
+  .vsep { width: 1px; height: 18px; background: var(--line); margin: 0 6px; }
+  .bar-right { margin-left: auto; display: flex; align-items: center; gap: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar-right b { color: var(--text); font-weight: 400; }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--live); }
+  body.frozen .live::before { background: var(--muted); }
+  body.mode-inside :is(#photoBtn, #gameBtn), body:not(.mode-inside) :is(#parallaxBtn, #resetViewBtn) { display: none; }
+  body.gaming #photoBtn { display: none; }
+
+  #statusbar {
+    position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; height: var(--bottom); padding: 0 calc(var(--side) + 10px) env(safe-area-inset-bottom);
+    display: flex; align-items: center; gap: 18px; background: var(--chrome); border-top: 1px solid #000;
+    font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden;
+  }
+  #statusbar .right { margin-left: auto; font-variant-numeric: tabular-nums; }
+  #frame { position: fixed; z-index: 2; left: var(--side); right: var(--side); top: var(--top); bottom: var(--bottom); border: 1px solid var(--amber); pointer-events: none; }
+  body.scaring :is(#chrome, #frame, #overlay, #game) { visibility: hidden; }
+
+  /* ---------- viewport annotations ---------- */
+  #overlay { --halo: 0 0 1px #000, 0 0 2px #000, 0 0 3px #000, 0 0 6px rgba(0,0,0,0.8); position: fixed; z-index: 3; left: var(--side); right: var(--side); top: var(--top); bottom: var(--bottom); pointer-events: none; font-size: 14px; line-height: 1.38; font-variant-numeric: tabular-nums; }
+  .corner { position: absolute; display: flex; flex-direction: column; max-width: 46%; text-shadow: var(--halo); }
+  .corner > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .corner.tl { top: 12px; left: 12px; }
+  .corner.tr { top: 12px; right: 12px; text-align: right; }
+  .corner.bl { bottom: 10px; left: 12px; }
+  .corner.br { bottom: 10px; right: 12px; text-align: right; }
+  .corner .g { color: #a9a9a9; }
+  .orient { position: absolute; font-size: 16px; text-shadow: var(--halo); }
+  .orient.t { top: 8px; left: 50%; translate: -50% 0; }
+  .orient.b { bottom: 6px; left: 50%; translate: -50% 0; }
+  .orient.l { left: 12px; top: 50%; translate: 0 -50%; }
+  .orient.r { right: 12px; top: 50%; translate: 0 -50%; }
+  /* Bracket scale bar: ten divisions of --tick pixels with end caps, labelled with its span. */
+  #ruler {
+    position: absolute; right: 14px; bottom: 84px; width: 8px; height: calc(var(--tick, 0px) * 10 + 1px);
+    border-right: 1px solid var(--text); filter: drop-shadow(0 0 1px #000);
+    background:
+      linear-gradient(var(--text), var(--text)) right top / 8px 1px no-repeat,
+      linear-gradient(var(--text), var(--text)) right bottom / 8px 1px no-repeat,
+      repeating-linear-gradient(to bottom, var(--text) 0 1px, transparent 1px var(--tick)) right / 4px 100% no-repeat;
+  }
+  #ruler::after { content: attr(data-span) " cm"; position: absolute; right: 14px; bottom: -6px; font-size: 13px; white-space: nowrap; text-shadow: var(--halo); }
+
+  /* Hold-to-switch progress, along the top of the status bar. */
+  #hold { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--bottom); height: 2px; background: var(--amber); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+  #debug { position: fixed; z-index: 3; left: calc(var(--side) + 12px); bottom: calc(var(--bottom) + 72px); font: 11px/1.4 var(--mono); color: var(--muted); white-space: pre; pointer-events: none; display: none; }
+  body.debug #debug { display: block; }
+
+  /* ---------- tooltip and settings menu ---------- */
+  .tip { position: fixed; z-index: 40; display: flex; align-items: center; gap: 8px; padding: 4px 7px; background: var(--chrome-2); border: 1px solid var(--line); font-size: 12px; color: var(--text); pointer-events: none; white-space: nowrap; }
+  .tip kbd { font: 11px var(--mono); color: var(--muted); }
+  #settings { position: fixed; z-index: 8; top: calc(var(--top) + 4px); right: calc(var(--side) + 10px); width: 230px; background: var(--chrome-2); border: 1px solid var(--line); padding: 6px 0; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5); }
+  #settings h4 { margin: 2px 12px 6px; font-size: 11px; font-weight: 400; color: var(--muted); }
+  .opt-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+  @media (hover: hover) { .opt-row:hover { background: var(--chrome-3); } }
+  .check { width: 14px; height: 14px; border: 1px solid #6a6a6a; display: grid; place-items: center; flex: none; }
+  [aria-checked="true"] > .check { background: var(--amber); border-color: var(--amber); }
+  [aria-checked="true"] > .check::after { content: ""; width: 8px; height: 4px; border: 2px solid #111; border-top: 0; border-right: 0; rotate: -45deg; translate: 0 -1px; }
+
+  /* ---------- buttons ---------- */
+  .btn { height: 28px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #444; background: var(--chrome-3); color: var(--text); cursor: pointer; white-space: nowrap; }
+  @media (hover: hover) { .btn:hover { background: #383838; } }
+  .btn .ic { width: 15px; height: 15px; }
+  .btn.primary { background: var(--amber); border-color: var(--amber); color: #111; font-weight: 700; }
+  @media (hover: hover) { .btn.primary:hover { background: #f2b252; } }
+  .btn:disabled { opacity: 0.4; cursor: default; }
+
+  /* ---------- start dialog ---------- */
+  #start { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: #0b0b0b; }
+  .dialog { width: min(440px, 100%); background: var(--chrome); border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6); }
+  .dialog-title { display: flex; align-items: baseline; justify-content: space-between; padding: 8px 12px; background: var(--chrome-2); border-bottom: 1px solid #000; }
+  .dialog-title strong { font-size: 13px; }
+  .dialog-title span { font-size: 11.5px; color: var(--muted); }
+  .dialog-body { padding: 14px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .mode-row { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: center; padding: 8px 10px; background: #000; border: 1px solid var(--line); }
+  .mode-row .ic { color: var(--amber); width: 20px; height: 20px; justify-self: center; }
+  .mode-row strong { display: block; font-size: 13px; }
+  .mode-row span { font-size: 12px; color: var(--muted); }
+  .dialog-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+  .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 10px 12px; border-top: 1px solid #000; background: var(--chrome-2); }
+  #err { margin: 0; min-height: 1.4em; font-size: 12px; color: var(--muted); }
+
+  /* ---------- attract mode ---------- */
+  #attract { position: fixed; z-index: 4; left: 50%; bottom: calc(var(--bottom) + 15%); translate: -50% 0; display: none; text-align: center; pointer-events: none; text-shadow: 0 0 3px #000; }
+  body.attract #attract { display: block; }
+  #attract strong { display: block; font-size: clamp(20px, 3.6vw, 32px); font-weight: 400; letter-spacing: 0.02em; animation: breathe 2.6s ease-in-out infinite; }
+  #attract span { display: block; margin-top: 6px; font-size: 14px; color: #b5b5b5; }
+  @keyframes breathe { 50% { opacity: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { #attract strong { animation: none; } }
+
+  /* ---------- pose game: a reference panel, like a side viewport ---------- */
+  #game {
+    position: fixed; z-index: 5; top: calc(var(--top) + 96px); left: calc(var(--side) + 40px); width: min(236px, calc(100vw - 80px));
+    background: #000; border: 1px solid var(--line); pointer-events: none;
+  }
+  #game .head { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; background: var(--chrome); border-bottom: 1px solid var(--line); font-size: 12px; }
+  #game .head .round { color: var(--muted); }
+  #game .head .score { margin-left: auto; color: var(--amber); font-variant-numeric: tabular-nums; }
+  #game .stage { display: grid; place-items: center; height: 124px; }
+  #gameFigure { position: static; width: 130px; height: 116px; }
+  #game .body { padding: 8px; display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--line); }
+  #game .title { font-size: 17px; line-height: 1.2; text-wrap: balance; }
+  #game.good .title { color: var(--good); }
+  #game .sub { font-size: 12px; color: var(--muted); min-height: 1.3em; }
+  #game .bar { height: 4px; background: var(--chrome-3); margin-top: 4px; }
+  #game .bar > i { display: block; height: 100%; width: var(--v, 0%); background: var(--amber); }
+  #game.good .meter > i { background: var(--good); }
+  #game .timer { height: 2px; margin-top: 2px; }
+  #game .timer > i { background: var(--muted); }
+
+  /* ---------- photo countdown and flash ---------- */
+  #countdown { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; pointer-events: none; text-shadow: 0 0 4px #000; }
+  #countdown .num { font-size: min(36vw, 36vh); font-weight: 400; line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+  #countdown .cap { font-size: 14px; color: #b5b5b5; text-align: center; margin-top: 4px; }
+  #flash { position: fixed; inset: 0; z-index: 9; background: #fff; opacity: 0; pointer-events: none; transition: opacity 0.5s ease-out; }
+  #flash.on { opacity: 1; transition: none; }
+
+  /* ---------- sheets: photos, gallery, sounds ---------- */
+  .sheet { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column; background: #0d0d0d; }
+  .sheet-head { flex: none; display: flex; align-items: center; gap: 8px; height: var(--top); padding: env(safe-area-inset-top) calc(var(--side) + 10px) 0; background: var(--chrome); border-bottom: 1px solid #000; }
+  .sheet-head h2 { margin: 0 auto 0 0; font-size: 13px; font-weight: 700; }
+  .sheet-body { flex: 1; overflow-y: auto; touch-action: pan-y; padding: 14px calc(var(--side) + 14px) calc(env(safe-area-inset-bottom) + 14px); display: flex; flex-direction: column; align-items: center; gap: 12px; }
+  .sheet .note { margin: 0; font-size: 12px; color: var(--muted); max-width: 70ch; text-align: center; }
+  .sheet figure { margin: 0; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--line); background: #000; }
+  .sheet img { width: 100%; height: auto; display: block; -webkit-touch-callout: default; }
+  .sheet figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; font-size: 12px; color: var(--muted); background: var(--chrome); border-top: 1px solid var(--line); }
+  #photos .pair { width: 100%; max-width: 1100px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+  #gallery .shots { width: 100%; max-width: 1100px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 10px; }
+  #gallery img { cursor: pointer; }
+  #gallery figure.discarded img { opacity: 0.25; }
+  #gallery figure.discarded figcaption span { text-decoration: line-through; }
+  #gallery figcaption .btn { height: 24px; padding: 0 8px; }
+  #soundsPanel .rows { width: 100%; max-width: 640px; }
+  #soundsPanel h3 { margin: 14px 0 4px; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+  #soundsPanel .row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #262626; }
+  #soundsPanel .label { flex: 1 1 auto; min-width: 0; }
+  #soundsPanel .status { flex: 0 1 40%; min-width: 0; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+  #soundsPanel .row.set .status { color: var(--amber); }
+  #soundsPanel .row .btn { height: 24px; padding: 0 9px; }
+
+  @media (max-width: 640px) {
+    .brand, .bar-right .opt, #statusbar .opt { display: none; }
+    .corner { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+  <video id="video" playsinline muted autoplay></video>
+  <video id="pip" playsinline muted autoplay hidden></video>
+  <div id="pipLabel" hidden>Real view</div>
+  <div id="filmGrain" aria-hidden="true"></div>
+  <div id="recBadge" aria-live="polite"><i></i><span>Recording backup</span></div>
+  <canvas id="xray"></canvas>
+  <canvas id="inside"></canvas>
+  <canvas id="diag"></canvas>
+  <canvas id="scare"></canvas>
+  <video id="scareVideo" playsinline muted></video>
+
+  <div id="chrome" hidden>
+    <div id="bar">
+      <span class="brand">GHOST ANATOMY</span>
+      <button class="tb" id="modeThem" type="button" data-tip="Subject scan (1)" aria-label="Subject scan" aria-pressed="true"><i data-icon="users"></i></button>
+      <button class="tb" id="modeMe" type="button" data-tip="Self-diagnostic (2)" aria-label="Self-diagnostic" aria-pressed="false"><i data-icon="ribs"></i></button>
+      <span class="vsep"></span>
+      <button class="tb" id="photoBtn" type="button" data-tip="Take photo (P)" aria-label="Take photo"><i data-icon="camera"></i></button>
+      <button class="tb" id="gameBtn" type="button" data-tip="Pose game (G)" aria-label="Pose game" aria-pressed="false"><i data-icon="figure"></i></button>
+      <button class="tb" id="resetViewBtn" type="button" data-tip="Reset view" aria-label="Reset view"><i data-icon="reset"></i></button>
+      <button class="tb" id="parallaxBtn" type="button" data-tip="Head parallax" aria-label="Head parallax" aria-pressed="true"><i data-icon="eye"></i></button>
+      <span class="vsep"></span>
+      <button class="tb" id="fullscreenBtn" type="button" data-tip="Full screen (F)" aria-label="Full screen"><i data-icon="fullscreen"></i></button>
+      <button class="tb" id="settingsBtn" type="button" data-tip="Settings (,)" aria-label="Settings" aria-expanded="false"><i data-icon="settings"></i></button>
+      <div class="bar-right">
+        <span class="live">Live</span>
+        <span class="opt">Fr <b id="ovFrame">0</b></span>
+        <b id="ovTime"></b>
+      </div>
+    </div>
+    <div id="statusbar">
+      <span>DX</span>
+      <span>120 kVp</span>
+      <span>4.0 mAs</span>
+      <span class="opt">Anatomy BodyParts3D CC BY 4.0</span>
+      <span class="opt">Tracking MediaPipe</span>
+      <span class="right" id="fpsLabel"></span>
+    </div>
+    <div id="frame"></div>
+  </div>
+
+  <!-- Viewport annotations: patient top left, study top right, as in DICOM viewers. -->
+  <div id="overlay" hidden>
+    <div class="corner tl">
+      <div id="ovPatient">UNKNOWN^SUBJECT</div>
+      <div id="ovId" class="g"></div>
+      <div id="ovSubjects" class="g"></div>
+    </div>
+    <div class="corner tr">
+      <div>Ghost Anatomy Lab</div>
+      <div id="ovStudy"></div>
+      <div id="ovDate" class="g"></div>
+    </div>
+    <div class="corner bl">
+      <div><span class="g">Zoom</span> <span id="ovZoom">1.00</span></div>
+      <div><span class="g">W</span> 2200 <span class="g">L</span> 700</div>
+    </div>
+    <div class="corner br">
+      <div id="ovMode">Subject scan</div>
+      <div id="status" class="g">Warming up</div>
+    </div>
+    <div class="orient t">S</div>
+    <div class="orient b">I</div>
+    <div class="orient l" id="mkLeft">L</div>
+    <div class="orient r" id="mkRight">R</div>
+    <div id="ruler" hidden></div>
+  </div>
+  <div id="debug"></div>
+  <div id="hold"></div>
+
+  <div id="settings" role="menu" hidden>
+    <h4>Scanner</h4>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optMirror" aria-checked="true"><span class="check"></span>Mirror view</button>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optScare" aria-checked="false"><span class="check"></span>Jumpscare when too close</button>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optPip" aria-checked="true"><span class="check"></span>Real view (PiP)</button>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optPresent" aria-checked="false"><span class="check"></span>Present mode (H)</button>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optGrain" aria-checked="true"><span class="check"></span>Film grain</button>
+    <button class="opt-row" type="button" role="menuitemcheckbox" id="optDebug" aria-checked="false"><span class="check"></span>Performance readout</button>
+  </div>
+
+  <div id="attract"><strong>Step into the scanner</strong><span>Stand facing the camera for a live X-ray</span></div>
+
+  <div id="game" hidden>
+    <div class="head"><span>Pose game</span><span class="round"></span><span class="score"></span></div>
+    <div class="stage"><canvas id="gameFigure" hidden></canvas></div>
+    <div class="body">
+      <div class="title"></div>
+      <div class="sub"></div>
+      <div class="bar meter" hidden><i></i></div>
+      <div class="bar timer" hidden><i></i></div>
+    </div>
+  </div>
+
+  <div id="gallery" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>Pose game photos</h2>
+      <button class="btn" id="doneGallery" type="button">Done</button>
+      <button class="btn primary" id="saveKept" type="button"><i data-icon="download"></i>Save photos</button>
+    </div>
+    <div class="sheet-body">
+      <div class="shots"></div>
+      <p class="note">Tap a photo to keep or discard it. On iPad, press and hold one to save it on its own.</p>
+    </div>
+  </div>
+
+  <div id="countdown" hidden><div><div class="num"></div><div class="cap">Exposure</div></div></div>
+  <div id="flash"></div>
+
+  <div id="photos" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>Exposure</h2>
+      <button class="btn" id="closePhotos" type="button">Close</button>
+      <button class="btn primary" id="savePhotos" type="button"><i data-icon="download"></i>Save photos</button>
+    </div>
+    <div class="sheet-body">
+      <div class="pair">
+        <figure><img id="photoPlain" alt="Photo of the people in front of the scanner"><figcaption>Subject</figcaption></figure>
+        <figure><img id="photoXray" alt="The same moment as an X-ray, showing their skeletons"><figcaption>Radiograph</figcaption></figure>
+      </div>
+      <p class="note">On iPad you can also press and hold a photo to save it.</p>
+    </div>
+  </div>
+
+  <div id="start">
+    <div class="dialog">
+      <div class="dialog-title"><strong>Ghost Anatomy</strong><span>Live webcam X-ray demo</span></div>
+      <div class="dialog-body">
+        <div class="mode-row"><i data-icon="users"></i><div><strong>Subject scan</strong><span>Skeletons of whoever stands in front of the screen</span></div></div>
+        <div class="mode-row"><i data-icon="ribs"></i><div><strong>Self-diagnostic</strong><span>A window into the wearer's chest</span></div></div>
+        <p class="dialog-note">Hold the screen for 1 second to switch modes.</p>
+        <p id="err" role="status"></p>
+      </div>
+      <div class="dialog-foot">
+        <button class="btn" id="soundsBtn" type="button"><i data-icon="music"></i>Sounds</button>
+        <button class="btn primary" id="go" type="button">Start scanner</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="soundsPanel" class="sheet" hidden>
+    <div class="sheet-head">
+      <h2>Sounds</h2>
+      <button class="btn primary" id="closeSounds" type="button">Done</button>
+    </div>
+    <div class="sheet-body">
+      <p class="note">Pick audio files from this device. They stay in this browser and are never uploaded, so songs are fine. Clips of 5 to 10 seconds work best; a pose's sound plays when its round starts.</p>
+      <div class="rows"></div>
+    </div>
+  </div>
+
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+      "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+    } }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
