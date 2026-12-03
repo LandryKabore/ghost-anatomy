@@ -1,0 +1,21 @@
+{
+  "name": "ghost-anatomy",
+  "version": "1.0.0",
+  "description": "Ghost Anatomy — live AI X-ray mirror (CMSC-5713 Final Project)",
+  "main": "serve.mjs",
+  "scripts": {
+    "start": "node serve.mjs",
+    "serve": "node serve.mjs"
+  },
+  "keywords": ["computer-vision", "mediapipe", "threejs", "ghost-anatomy"],
+  "author": "Landry Kabore",
+  "license": "SEE LICENSE IN ATTRIBUTION.md",
+  "type": "commonjs",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.14",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "^0.21.0"
+  }
+}
