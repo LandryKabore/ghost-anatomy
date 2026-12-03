@@ -10,7 +10,7 @@ A browser demo that turns a webcam into a live “X-ray” radiograph. On-device
 | Item | Path |
 |---|---|
 | Written report | [`docs/REPORT.md`](docs/REPORT.md) |
-| Presentation slides | [`docs/PRESENTATION.html`](docs/PRESENTATION.html) (open in browser) |
+| Presentation slides | [`docs/Ghost_Anatomy_Presentation.pptx`](docs/Ghost_Anatomy_Presentation.pptx) (+ [`PRESENTATION.html`](docs/PRESENTATION.html) backup) |
 | Speaker notes / timing | [`docs/PRESENTATION_NOTES.md`](docs/PRESENTATION_NOTES.md) |
 | Submission checklist | [`docs/SUBMISSION.md`](docs/SUBMISSION.md) |
 | Upstream attribution | [`ATTRIBUTION.md`](ATTRIBUTION.md) |

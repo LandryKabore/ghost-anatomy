@@ -1,6 +1,6 @@
 # Presentation notes (5–7 minutes)
 
-Open `docs/PRESENTATION.html` full screen. Have `http://localhost:8080` ready in another window (scanner already started, present mode optional).
+Open `docs/Ghost_Anatomy_Presentation.pptx` (or the Canva edit link / `PRESENTATION.html`). Have `http://localhost:8080` ready in another window (scanner already started, present mode optional).
 
 | Time | Slide | Speak |
 |---|---|---|

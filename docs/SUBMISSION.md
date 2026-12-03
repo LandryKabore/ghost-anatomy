@@ -6,7 +6,7 @@
 
 1. **GitHub repo URL** — `https://github.com/LandryKabore/ghost-anatomy`
 2. **Written report** — `docs/REPORT.md` (export PDF optional: open in browser/print, or paste Markdown)
-3. **Presentation slides** — `docs/PRESENTATION.html` (or PDF export via Print → Save as PDF)
+3. **Presentation slides** — `docs/Ghost_Anatomy_Presentation.pptx` (also `PRESENTATION.html` backup)
 
 ## Collaborator
 
