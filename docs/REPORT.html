@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ghost Anatomy — Final Project Report</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; max-width: 760px; margin: 40px auto; padding: 0 20px; line-height: 1.55; color: #111; }
+  h1, h2, h3 { font-family: Helvetica, Arial, sans-serif; line-height: 1.25; }
+  h1 { font-size: 28px; }
+  h2 { font-size: 20px; margin-top: 1.6em; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  code, pre { font-family: Menlo, Consolas, monospace; font-size: 0.92em; }
+  pre { background: #f4f4f4; padding: 12px; overflow: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.95em; }
+  th, td { border: 1px solid #ccc; padding: 7px 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  .meta { color: #444; font-family: Helvetica, Arial, sans-serif; font-size: 14px; }
+  @media print { body { margin: 0; max-width: none; } }
+</style>
+</head>
+<body>
+<p class="meta">CMSC-5713 Artificial Intelligence · Final Project · Computer Vision<br>
+Landry Kabore · Prof. Daniel Griffin<br>
+Repo: https://github.com/LandryKabore/ghost-anatomy</p>
+
+<h1>Ghost Anatomy — Live AI X-Ray Mirror</h1>
+
+<h2>1. What was built and why</h2>
+<p>Ghost Anatomy is a <strong>live webcam “X-ray” mirror</strong>. A laptop or tablet camera sees the subject; on-device models estimate body pose, hands, and face; a 3D anatomical skeleton (skull, ribcage, spine, limbs, finger bones) is locked onto those landmarks and drawn with a radiograph-style shader so the person appears translucent.</p>
+<p>Chosen because it fits <strong>Computer Vision</strong>, goes beyond a basic ML model, supports a strong live demo, and is separate from the CIFAR-10 Machine Learning Project.</p>
+<p>Entertainment / education visualization only — <strong>not</strong> a clinical imaging system.</p>
+
+<h2>2. Technology choices</h2>
+<table>
+  <tr><th>Layer</th><th>Choice</th><th>Why</th><th>Alternatives</th></tr>
+  <tr><td>Pose / hands / face</td><td>MediaPipe Tasks Vision</td><td>Realtime, on-device, strong hands</td><td>OpenPose, MoveNet, custom CNN</td></tr>
+  <tr><td>Runtime</td><td>Static web + Node static server</td><td>No backend AI cost</td><td>Python Gradio (too laggy live)</td></tr>
+  <tr><td>Anatomy</td><td>BodyParts3D GLB</td><td>Real bone geometry</td><td>Stick figures</td></tr>
+  <tr><td>Render</td><td>Three.js additive X-ray shader</td><td>Film-like rim glow</td><td>Canvas 2D only</td></tr>
+  <tr><td>Stability</td><td>One Euro + matched ease</td><td>Hands stay locked to arms</td><td>Raw landmarks / heavy Kalman</td></tr>
+</table>
+
+<h2>3. System design</h2>
+<pre>Webcam → MediaPipe Pose+Hands(+Face)
+       → Tracker (confirm, One Euro, easeMs)
+       → Skeleton3D (BodyParts3D)
+       → Additive radiograph shader + PiP / present mode</pre>
+
+<h2>4. Problems and fixes</h2>
+<table>
+  <tr><th>Problem</th><th>Fix</th></tr>
+  <tr><td>Hands ahead of arms</td><td>Matched easeMs / filter settings</td></tr>
+  <tr><td>False thumbs-up photos</td><td>Disabled by default</td></tr>
+  <tr><td>Gradio live lag</td><td>Moved to browser MediaPipe + WebGL</td></tr>
+  <tr><td>Need real vs X-ray on stage</td><td>Live Real-view PiP</td></tr>
+  <tr><td>Classroom cam risk</td><td>V key backup WebM; H present mode</td></tr>
+</table>
+
+<h2>5. Learnings</h2>
+<ul>
+  <li>Multi-model fusion and temporal policy matter as much as model choice.</li>
+  <li>On-device CV can power an interactive AI demo without a training loop.</li>
+  <li>Demo UX (surprise photos, chrome clutter) is part of making the system usable.</li>
+</ul>
+
+<h2>6. Future work</h2>
+<ul>
+  <li>Segmentation / depth for occlusion</li>
+  <li>Point-to-label anatomy callouts</li>
+  <li>FOV calibration wizard</li>
+  <li>PWA offline cache for campus Wi‑Fi</li>
+  <li>Jitter benchmarks on recorded landmark traces</li>
+</ul>
+
+<h2>7. Ethics</h2>
+<p>Not medical imaging. Processing stays in-browser; nothing is uploaded unless the presenter chooses to share a recording.</p>
+
+<h2>8. Acknowledgments</h2>
+<p>Upstream engine: ethanuser/xray-screen · Anatomy: BodyParts3D (CC BY 4.0) · Tracking: Google MediaPipe. Topic approved by Prof. Griffin.</p>
+</body>
+</html>
